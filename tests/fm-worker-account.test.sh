@@ -32,6 +32,11 @@ if [ "\${1:-}" = auth ] && [ "\${2:-}" = status ]; then
   [ -f "\${CLAUDE_CONFIG_DIR:-\$HOME/.claude}/.credentials.json" ]
   exit
 fi
+# The spawn's Remote Control capability probe reads help; that is not a launch.
+if [ "\${1:-}" = --help ]; then
+  printf 'Usage: claude [options] [prompt]\n'
+  exit 0
+fi
 {
   printf 'CLAUDE_CONFIG_DIR=%s\n' "\${CLAUDE_CONFIG_DIR-unset}"
   printf 'ANTHROPIC_API_KEY=%s\n' "\${ANTHROPIC_API_KEY-unset}"
