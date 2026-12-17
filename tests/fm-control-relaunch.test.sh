@@ -2293,7 +2293,11 @@ test_prepublication_failure_keeps_concurrent_durable_metadata() {
     run_control "$dir" rl30 relaunch --harness codex --note "preserve concurrent metadata" \
       > "$dir/control.out" &
   control_pid=$!
-  while [ ! -e "$dir/cwd-race-ready" ] && [ "$i" -lt 200 ]; do
+  # Relaunch does a full checkpoint, stop, and spawn preflight before it asks
+  # for the endpoint's cwd; on a loaded host that alone takes well over the
+  # two seconds this loop used to allow. The loop exits as soon as the probe
+  # fires, so the 60s ceiling only bounds a genuine hang.
+  while [ ! -e "$dir/cwd-race-ready" ] && [ "$i" -lt 6000 ]; do
     /bin/sleep 0.01
     i=$((i + 1))
   done
@@ -3221,6 +3225,10 @@ test_herdr_relaunch_resumes_only_the_registered_pi_session() {
     }
     dir=$HERDR_CASE_DIR
     rm -f "$dir/fake/herdr-stopped"
+    # Stub pi like the other Pi cases do, so the relaunch preflight does not
+    # depend on a pi install on the host running the suite.
+    printf '#!/usr/bin/env bash\nprintf "Options: --tui-mode\\n"\n' > "$dir/fakebin/pi"
+    chmod +x "$dir/fakebin/pi"
     sed -i 's/^harness=claude$/harness=pi/' "$dir/home/state/resume-$registered.meta"
     # Keep the pane's status authority registered to an existing Pi session,
     # while process-info proves that its previous agent has exited.
