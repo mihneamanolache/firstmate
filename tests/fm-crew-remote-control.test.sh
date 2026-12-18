@@ -320,7 +320,7 @@ launched_rc_name() {  # <launch-command>
 
 test_default_launches_claude_with_remote_control() {
   local rec id out status launch expected
-  id=rc-default-a1
+  id='rc-default-a1'
   rec=$(make_spawn_case rc-default claude - "$id")
   read_case_record "$rec"
 
@@ -337,7 +337,7 @@ test_default_launches_claude_with_remote_control() {
 
 test_default_launches_a_scout_with_remote_control() {
   local rec id out status launch expected
-  id=rc-default-scout-a2
+  id='rc-default-scout-a2'
   rec=$(make_spawn_case rc-default-scout claude - "$id")
   read_case_record "$rec"
 
@@ -354,7 +354,7 @@ test_default_launches_a_scout_with_remote_control() {
 
 test_default_names_the_session_before_the_positional_brief() {
   local rec id launch flag_at brief_at out
-  id=rc-order-a3
+  id='rc-order-a3'
   rec=$(make_spawn_case rc-order claude - "$id")
   read_case_record "$rec"
 
@@ -376,7 +376,7 @@ test_default_names_the_session_before_the_positional_brief() {
 
 test_default_composes_with_model_and_effort() {
   local rec id out status launch
-  id=rc-profile-a4
+  id='rc-profile-a4'
   rec=$(make_spawn_case rc-profile claude - "$id")
   read_case_record "$rec"
 
@@ -398,7 +398,7 @@ test_default_composes_with_model_and_effort() {
 # produce one label in the operator's claude.ai session list.
 test_session_name_is_qualified_by_the_home() {
   local rec_a rec_b id home_a home_b name_a name_b out
-  id=rc-shared-id-b1
+  id='rc-shared-id-b1'
 
   rec_a=$(make_spawn_case rc-home-a claude - "$id")
   read_case_record "$rec_a"
@@ -434,8 +434,8 @@ test_session_name_is_qualified_by_the_home() {
 # is owned by tests/fm-control-relaunch.test.sh, which has the relaunch fixture.
 test_every_launch_gets_a_distinct_session_name() {
   local rec id_a id_b name_a name_b out
-  id_a=rc-samehome-b2
-  id_b=rc-samehome-b3
+  id_a='rc-samehome-b2'
+  id_b='rc-samehome-b3'
   rec=$(make_spawn_case rc-samehome claude - "$id_a" "$id_b")
   read_case_record "$rec"
 
@@ -495,7 +495,7 @@ ROWS
 
 test_off_leaves_the_claude_launch_unchanged() {
   local rec id out status launch expected
-  id=rc-off-c1
+  id='rc-off-c1'
   rec=$(make_spawn_case rc-off claude off "$id")
   read_case_record "$rec"
 
@@ -512,7 +512,7 @@ test_off_leaves_the_claude_launch_unchanged() {
 
 test_off_leaves_a_scout_launch_unchanged() {
   local rec id out status launch
-  id=rc-off-scout-c2
+  id='rc-off-scout-c2'
   rec=$(make_spawn_case rc-off-scout claude off "$id")
   read_case_record "$rec"
 
@@ -580,7 +580,7 @@ ROWS
 # fail the spawn over a launch flag.
 test_unrecognized_value_warns_and_falls_back_to_the_default() {
   local rec id out status launch
-  id=rc-junk-d4
+  id='rc-junk-d4'
   rec=$(make_spawn_case rc-junk claude 'onn' "$id")
   read_case_record "$rec"
 
@@ -605,7 +605,7 @@ test_unrecognized_value_warns_and_falls_back_to_the_default() {
 # feature existed.
 test_claude_without_the_option_launches_unchanged() {
   local rec id out status launch expected
-  id=rc-noflag-f1
+  id='rc-noflag-f1'
   rec=$(make_spawn_case rc-noflag claude - "$id")
   read_case_record "$rec"
   write_fake_claude "$FAKEBIN_DIR" no-flag
@@ -626,7 +626,7 @@ test_claude_without_the_option_launches_unchanged() {
 # the signal apart from the one above rather than trusting a loose substring.
 test_prefix_option_alone_does_not_enable_the_flag() {
   local rec id out launch
-  id=rc-prefixonly-f2
+  id='rc-prefixonly-f2'
   rec=$(make_spawn_case rc-prefixonly claude - "$id")
   read_case_record "$rec"
   write_fake_claude "$FAKEBIN_DIR" prefix-only
@@ -674,9 +674,9 @@ ROWS
 # forever on the next claude upgrade, which is the failure this pins.
 test_probe_verdict_is_cached_but_follows_the_binary() {
   local rec id_a id_b id_c launch probes
-  id_a=rc-cache-g1
-  id_b=rc-cache-g2
-  id_c=rc-cache-g3
+  id_a='rc-cache-g1'
+  id_b='rc-cache-g2'
+  id_c='rc-cache-g3'
   rec=$(make_spawn_case rc-cache claude - "$id_a" "$id_b" "$id_c")
   read_case_record "$rec"
   FM_FAKE_CLAUDE_PROBE_LOG="$CASE_DIR/probe.log"
@@ -720,7 +720,7 @@ test_probe_verdict_is_cached_but_follows_the_binary() {
 # reached for `timeout` itself would come back empty-handed here.
 test_the_probe_uses_the_shared_bounded_runner() {
   local rec id out launch
-  id=rc-nobound-g4
+  id='rc-nobound-g4'
   rec=$(make_spawn_case rc-nobound claude - "$id")
   read_case_record "$rec"
   cat > "$FAKEBIN_DIR/timeout" <<'SH'
@@ -747,8 +747,8 @@ SH
 # visible as a missing flag and an unchanged probe count.
 test_a_transient_probe_failure_is_not_cached() {
   local rec id_a id_b launch probes
-  id_a=rc-transient-g5
-  id_b=rc-transient-g6
+  id_a='rc-transient-g5'
+  id_b='rc-transient-g6'
   rec=$(make_spawn_case rc-transient claude - "$id_a" "$id_b")
   read_case_record "$rec"
   FM_FAKE_CLAUDE_PROBE_LOG="$CASE_DIR/probe.log"
@@ -774,8 +774,8 @@ test_a_transient_probe_failure_is_not_cached() {
 # anything about the binary, so it must not be remembered either.
 test_a_probe_that_hits_the_bound_is_not_cached() {
   local rec id_a id_b out launch probes
-  id_a=rc-bound-g7
-  id_b=rc-bound-g8
+  id_a='rc-bound-g7'
+  id_b='rc-bound-g8'
   rec=$(make_spawn_case rc-bound claude - "$id_a" "$id_b")
   read_case_record "$rec"
   FM_FAKE_CLAUDE_PROBE_LOG="$CASE_DIR/probe.log"
@@ -804,8 +804,8 @@ test_a_probe_that_hits_the_bound_is_not_cached() {
 # the changed behavior.
 test_a_durable_probe_verdict_is_cached() {
   local rec id_a id_b launch probes
-  id_a=rc-durable-g9
-  id_b=rc-durable-g10
+  id_a='rc-durable-g9'
+  id_b='rc-durable-g10'
   rec=$(make_spawn_case rc-durable claude - "$id_a" "$id_b")
   read_case_record "$rec"
   write_fake_claude "$FAKEBIN_DIR" no-flag
@@ -874,7 +874,7 @@ ROWS
 # to every claude launch by default.
 test_default_never_rewrites_a_raw_launch_command() {
   local rec id out status launch
-  id=rc-raw-e4
+  id='rc-raw-e4'
   rec=$(make_spawn_case rc-raw claude - "$id")
   read_case_record "$rec"
 
@@ -908,7 +908,7 @@ make_seeded_secondmate_home() {
 
 test_default_never_reaches_a_secondmate_launch() {
   local rec id out status launch sm
-  id=rc-secondmate-f1
+  id='rc-secondmate-f1'
   rec=$(make_spawn_case rc-secondmate claude - "$id")
   read_case_record "$rec"
   sm="$CASE_DIR/sm-home"
@@ -944,7 +944,7 @@ test_a_default_on_launch_still_moves_the_backlog_item_in_flight() {
     echo "skip: tasks-axi is not installed, so the automatic backlog transition is inert"
     return 0
   }
-  id=rc-backlog-g1
+  id='rc-backlog-g1'
   rec=$(make_spawn_case rc-backlog claude - "$id")
   read_case_record "$rec"
   printf '%s\n' '# Backlog' '' '## In flight' '' '## Queued' '' '## Done' \
@@ -967,7 +967,7 @@ test_a_default_on_launch_still_moves_the_backlog_item_in_flight() {
 
 test_a_default_on_worker_is_still_steerable_through_the_durable_inbox() {
   local rec id out status launch record body doorbell typed window
-  id=rc-steer-g2
+  id='rc-steer-g2'
   rec=$(make_spawn_case rc-steer claude - "$id")
   read_case_record "$rec"
 
