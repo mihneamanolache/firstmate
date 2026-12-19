@@ -52,7 +52,7 @@ PROJ_DIR="$TMP_ROOT/project"
 WT_DIR="$TMP_ROOT/wt"
 LAUNCH_LOG="$TMP_ROOT/launch.log"
 FAKEBIN=$(fm_fakebin "$TMP_ROOT/fake")
-ID=rc-live-guard
+ID='rc-live-guard'
 
 # Only tmux and treehouse are stubbed. claude itself is deliberately the real
 # installed binary, which is the entire point of this guard.

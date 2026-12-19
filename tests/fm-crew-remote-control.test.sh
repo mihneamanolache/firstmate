@@ -256,7 +256,7 @@ claude_launch_brief_arg() {  # <launch>
 
 claude_launch_line() {  # <home> <task-id> <flag-including-trailing-space-or-empty>
   local launch state_real data_real root_real doorbell quoted
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   state_real=$(cd "$1/state" && pwd -P)
   data_real=$(cd "$1/data" && pwd -P)
   root_real=$(cd "$ROOT" && pwd -P)
@@ -264,7 +264,7 @@ claude_launch_line() {  # <home> <task-id> <flag-including-trailing-space-or-emp
   [ "$(printf '%s' "$doorbell" | "$ROOT/bin/fm-operational-input.sh" doorbell-kind)" = launch-brief ] \
     || doorbell="not a launch-brief doorbell"
   quoted="'$(printf '%s' "$doorbell" | sed "s/'/'\\\\''/g")'"
-  printf '%s' "export COMPACT_ADVISER_DISABLE=1; export FM_TASK_INBOX='$state_real/$2.inbox'; $(fm_test_launch_git_prefix "$launch")env -u CURSOR_AGENT -u CURSOR_INVOKED_AS -u GEMINI_CLI CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false CLAUDE_CODE_SEND_FEEDBACK=0 claude --dangerously-skip-permissions --add-dir '$state_real/operational-inbox' --add-dir '$state_real/$2.inbox' --add-dir '$data_real/$2' --add-dir '$root_real/.agents/skills' --settings '{\"feedbackDrafts\":\"off\",\"attribution\":{\"commit\":\"\",\"pr\":\"\",\"sessionUrl\":false}}' $CLAUDE_CONTROL_CHANNEL_FLAG $3$quoted"
+  printf '%s' "export COMPACT_ADVISER_DISABLE=1; export FM_TASK_INBOX='$state_real/$2.inbox'; $(fm_test_launch_git_prefix "$launch")export FM_HOME='$1'; env -u CURSOR_AGENT -u CURSOR_INVOKED_AS -u GEMINI_CLI CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false CLAUDE_CODE_SEND_FEEDBACK=0 claude --dangerously-skip-permissions --add-dir '$state_real/operational-inbox' --add-dir '$state_real/$2.inbox' --add-dir '$data_real/$2' --add-dir '$root_real/.agents/skills' --settings '{\"feedbackDrafts\":\"off\",\"attribution\":{\"commit\":\"\",\"pr\":\"\",\"sessionUrl\":false}}' $CLAUDE_CONTROL_CHANNEL_FLAG $3$quoted"
 }
 
 # What firstmate typed before this feature existed, and what a home that writes
@@ -320,7 +320,7 @@ launched_rc_name() {  # <launch-command>
 
 test_default_launches_claude_with_remote_control() {
   local rec id out status launch expected
-  id=rc-default-a1
+  id='rc-default-a1'
   rec=$(make_spawn_case rc-default claude - "$id")
   read_case_record "$rec"
 
@@ -328,7 +328,7 @@ test_default_launches_claude_with_remote_control() {
   status=$?
   expect_code 0 "$status" "claude spawn on the default should succeed"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   expected=$(claude_launch_with_flag "$HOME_DIR" "$id")
   [ "$launch" = "$expected" ] \
     || fail "with no config/crew-remote-control a claude crewmate must launch with Remote Control on"$'\n'"expected: $expected"$'\n'"actual:   $launch"
@@ -337,7 +337,7 @@ test_default_launches_claude_with_remote_control() {
 
 test_default_launches_a_scout_with_remote_control() {
   local rec id out status launch expected
-  id=rc-default-scout-a2
+  id='rc-default-scout-a2'
   rec=$(make_spawn_case rc-default-scout claude - "$id")
   read_case_record "$rec"
 
@@ -345,7 +345,7 @@ test_default_launches_a_scout_with_remote_control() {
   status=$?
   expect_code 0 "$status" "claude scout spawn on the default should succeed"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   expected=$(claude_launch_with_flag "$HOME_DIR" "$id")
   [ "$launch" = "$expected" ] \
     || fail "a claude SCOUT must be reachable by default too"$'\n'"expected: $expected"$'\n'"actual:   $launch"
@@ -354,13 +354,13 @@ test_default_launches_a_scout_with_remote_control() {
 
 test_default_names_the_session_before_the_positional_brief() {
   local rec id launch flag_at brief_at out
-  id=rc-order-a3
+  id='rc-order-a3'
   rec=$(make_spawn_case rc-order claude - "$id")
   read_case_record "$rec"
 
   out=$(run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
   expect_code 0 $? "claude spawn on the default should succeed"$'\n'"$out"
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
 
   # `--remote-control` takes an OPTIONAL value, so a bare flag would consume
   # whatever followed it. The explicit name must therefore sit between the flag
@@ -376,7 +376,7 @@ test_default_names_the_session_before_the_positional_brief() {
 
 test_default_composes_with_model_and_effort() {
   local rec id out status launch
-  id=rc-profile-a4
+  id='rc-profile-a4'
   rec=$(make_spawn_case rc-profile claude - "$id")
   read_case_record "$rec"
 
@@ -385,7 +385,7 @@ test_default_composes_with_model_and_effort() {
   status=$?
   expect_code 0 "$status" "claude spawn with a profile should succeed"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   assert_contains "$launch" "--remote-control '$(expected_rc_name "$HOME_DIR" "$id")' --model 'haiku' --effort 'low' ': Firstmate operational input waiting" \
     "the Remote Control flag must compose with the model and effort axes without displacing the prompt"
   pass "default: the flag composes with --model and --effort"
@@ -398,7 +398,7 @@ test_default_composes_with_model_and_effort() {
 # produce one label in the operator's claude.ai session list.
 test_session_name_is_qualified_by_the_home() {
   local rec_a rec_b id home_a home_b name_a name_b out
-  id=rc-shared-id-b1
+  id='rc-shared-id-b1'
 
   rec_a=$(make_spawn_case rc-home-a claude - "$id")
   read_case_record "$rec_a"
@@ -434,8 +434,8 @@ test_session_name_is_qualified_by_the_home() {
 # is owned by tests/fm-control-relaunch.test.sh, which has the relaunch fixture.
 test_every_launch_gets_a_distinct_session_name() {
   local rec id_a id_b name_a name_b out
-  id_a=rc-samehome-b2
-  id_b=rc-samehome-b3
+  id_a='rc-samehome-b2'
+  id_b='rc-samehome-b3'
   rec=$(make_spawn_case rc-samehome claude - "$id_a" "$id_b")
   read_case_record "$rec"
 
@@ -477,7 +477,7 @@ test_the_name_caps_hold() {
     out=$(run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
     expect_code 0 $? "the $case_name case should still spawn"$'\n'"$out"
 
-    launch=$(cat "$LAUNCH_LOG")
+    launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
     name=$(launched_rc_name "$launch")
     [ "$name" = "$(expected_rc_name "$HOME_DIR" "$id")" ] \
       || fail "$case_name: the emitted name must match the capped shape"$'\n'"expected: $(expected_rc_name "$HOME_DIR" "$id")"$'\n'"actual:   $name"
@@ -495,7 +495,7 @@ ROWS
 
 test_off_leaves_the_claude_launch_unchanged() {
   local rec id out status launch expected
-  id=rc-off-c1
+  id='rc-off-c1'
   rec=$(make_spawn_case rc-off claude off "$id")
   read_case_record "$rec"
 
@@ -503,7 +503,7 @@ test_off_leaves_the_claude_launch_unchanged() {
   status=$?
   expect_code 0 "$status" "claude spawn with the knob off should succeed"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   expected=$(claude_launch_without_flag "$HOME_DIR" "$id")
   [ "$launch" = "$expected" ] \
     || fail "config/crew-remote-control=off must leave the claude launch byte-identical to the pre-feature launch"$'\n'"expected: $expected"$'\n'"actual:   $launch"
@@ -512,7 +512,7 @@ test_off_leaves_the_claude_launch_unchanged() {
 
 test_off_leaves_a_scout_launch_unchanged() {
   local rec id out status launch
-  id=rc-off-scout-c2
+  id='rc-off-scout-c2'
   rec=$(make_spawn_case rc-off-scout claude off "$id")
   read_case_record "$rec"
 
@@ -520,7 +520,7 @@ test_off_leaves_a_scout_launch_unchanged() {
   status=$?
   expect_code 0 "$status" "claude scout spawn with the knob off should succeed"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id")" ] \
     || fail "off must leave a claude SCOUT launch byte-identical too"$'\n'"actual: $launch"
   pass "off: a claude scout launch is unchanged"
@@ -540,7 +540,7 @@ test_off_is_read_case_and_whitespace_insensitively() {
     out=$(run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
     expect_code 0 $? "claude spawn with crew-remote-control=$label should succeed"$'\n'"$out"
 
-    launch=$(cat "$LAUNCH_LOG")
+    launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
     [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id")" ] \
       || fail "config/crew-remote-control=$label must disable Remote Control"$'\n'"actual: $launch"
   done <<'ROWS'
@@ -564,7 +564,7 @@ test_enabling_values_keep_remote_control_on() {
     out=$(run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
     expect_code 0 $? "claude spawn with crew-remote-control=$label should succeed"$'\n'"$out"
 
-    launch=$(cat "$LAUNCH_LOG")
+    launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
     [ "$launch" = "$(claude_launch_with_flag "$HOME_DIR" "$id")" ] \
       || fail "config/crew-remote-control=$label must leave Remote Control on"$'\n'"actual: $launch"
   done <<'ROWS'
@@ -580,7 +580,7 @@ ROWS
 # fail the spawn over a launch flag.
 test_unrecognized_value_warns_and_falls_back_to_the_default() {
   local rec id out status launch
-  id=rc-junk-d4
+  id='rc-junk-d4'
   rec=$(make_spawn_case rc-junk claude 'onn' "$id")
   read_case_record "$rec"
 
@@ -590,7 +590,7 @@ test_unrecognized_value_warns_and_falls_back_to_the_default() {
 
   assert_contains "$out" 'config/crew-remote-control: unrecognized value "onn"' \
     "the warning must name the file and the offending value"
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_with_flag "$HOME_DIR" "$id")" ] \
     || fail "an unrecognized value must fall back to the default (on)"$'\n'"actual: $launch"
   pass "unrecognized value: warns naming the file and the value, and still launches on the default"
@@ -605,7 +605,7 @@ test_unrecognized_value_warns_and_falls_back_to_the_default() {
 # feature existed.
 test_claude_without_the_option_launches_unchanged() {
   local rec id out status launch expected
-  id=rc-noflag-f1
+  id='rc-noflag-f1'
   rec=$(make_spawn_case rc-noflag claude - "$id")
   read_case_record "$rec"
   write_fake_claude "$FAKEBIN_DIR" no-flag
@@ -614,7 +614,7 @@ test_claude_without_the_option_launches_unchanged() {
   status=$?
   expect_code 0 "$status" "a claude without Remote Control must still spawn"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   expected=$(claude_launch_without_flag "$HOME_DIR" "$id")
   [ "$launch" = "$expected" ] \
     || fail "a claude whose --help does not advertise --remote-control must launch unchanged"$'\n'"expected: $expected"$'\n'"actual:   $launch"
@@ -626,7 +626,7 @@ test_claude_without_the_option_launches_unchanged() {
 # the signal apart from the one above rather than trusting a loose substring.
 test_prefix_option_alone_does_not_enable_the_flag() {
   local rec id out launch
-  id=rc-prefixonly-f2
+  id='rc-prefixonly-f2'
   rec=$(make_spawn_case rc-prefixonly claude - "$id")
   read_case_record "$rec"
   write_fake_claude "$FAKEBIN_DIR" prefix-only
@@ -634,7 +634,7 @@ test_prefix_option_alone_does_not_enable_the_flag() {
   out=$(run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
   expect_code 0 $? "a prefix-only claude must still spawn"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id")" ] \
     || fail "only --remote-control itself may enable the flag, not its session-name-prefix sibling"$'\n'"actual: $launch"
   pass "probe: --remote-control-session-name-prefix alone is not read as support"
@@ -656,7 +656,7 @@ test_a_failed_probe_launches_unchanged_and_still_spawns() {
     status=$?
     expect_code 0 "$status" "a $mode probe must never fail the spawn"$'\n'"$out"
 
-    launch=$(cat "$LAUNCH_LOG")
+    launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
     [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id")" ] \
       || fail "a $mode probe must launch without the flag"$'\n'"actual: $launch"
   done <<'ROWS'
@@ -674,23 +674,23 @@ ROWS
 # forever on the next claude upgrade, which is the failure this pins.
 test_probe_verdict_is_cached_but_follows_the_binary() {
   local rec id_a id_b id_c launch probes
-  id_a=rc-cache-g1
-  id_b=rc-cache-g2
-  id_c=rc-cache-g3
+  id_a='rc-cache-g1'
+  id_b='rc-cache-g2'
+  id_c='rc-cache-g3'
   rec=$(make_spawn_case rc-cache claude - "$id_a" "$id_b" "$id_c")
   read_case_record "$rec"
   FM_FAKE_CLAUDE_PROBE_LOG="$CASE_DIR/probe.log"
   : > "$FM_FAKE_CLAUDE_PROBE_LOG"
 
   run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_a" "$PROJ_DIR" >/dev/null
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   assert_contains "$launch" "--remote-control '$(expected_rc_name "$HOME_DIR" "$id_a")'" \
     "the first spawn should have probed and enabled Remote Control"
   probes=$(grep -c . "$FM_FAKE_CLAUDE_PROBE_LOG")
   [ "$probes" -eq 1 ] || fail "the first spawn should probe exactly once, probed $probes times"
 
   run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_b" "$PROJ_DIR" >/dev/null
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   assert_contains "$launch" "--remote-control '$(expected_rc_name "$HOME_DIR" "$id_b")'" \
     "the cached verdict should still enable Remote Control"
   probes=$(grep -c . "$FM_FAKE_CLAUDE_PROBE_LOG")
@@ -700,7 +700,7 @@ test_probe_verdict_is_cached_but_follows_the_binary() {
   # re-derived rather than served from the cache.
   write_fake_claude "$FAKEBIN_DIR" no-flag
   run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_c" "$PROJ_DIR" >/dev/null
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id_c")" ] \
     || fail "replacing claude with one that lacks the option must drop the flag"$'\n'"actual: $launch"
   probes=$(grep -c . "$FM_FAKE_CLAUDE_PROBE_LOG")
@@ -720,7 +720,7 @@ test_probe_verdict_is_cached_but_follows_the_binary() {
 # reached for `timeout` itself would come back empty-handed here.
 test_the_probe_uses_the_shared_bounded_runner() {
   local rec id out launch
-  id=rc-nobound-g4
+  id='rc-nobound-g4'
   rec=$(make_spawn_case rc-nobound claude - "$id")
   read_case_record "$rec"
   cat > "$FAKEBIN_DIR/timeout" <<'SH'
@@ -734,7 +734,7 @@ SH
     run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
   expect_code 0 $? "the spawn should succeed with no usable timeout binary"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_with_flag "$HOME_DIR" "$id")" ] \
     || fail "the probe must bound itself through fm-timeout-lib.sh, so a host with no timeout binary still enables Remote Control"$'\n'"actual: $launch"
   pass "probe: the bound comes from the shared runner, so no timeout binary is required"
@@ -747,8 +747,8 @@ SH
 # visible as a missing flag and an unchanged probe count.
 test_a_transient_probe_failure_is_not_cached() {
   local rec id_a id_b launch probes
-  id_a=rc-transient-g5
-  id_b=rc-transient-g6
+  id_a='rc-transient-g5'
+  id_b='rc-transient-g6'
   rec=$(make_spawn_case rc-transient claude - "$id_a" "$id_b")
   read_case_record "$rec"
   FM_FAKE_CLAUDE_PROBE_LOG="$CASE_DIR/probe.log"
@@ -756,12 +756,12 @@ test_a_transient_probe_failure_is_not_cached() {
 
   FM_FAKE_CLAUDE_MODE=exit-nonzero \
     run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_a" "$PROJ_DIR" >/dev/null
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id_a")" ] \
     || fail "a failed probe must launch without the flag"$'\n'"actual: $launch"
 
   run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_b" "$PROJ_DIR" >/dev/null
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_with_flag "$HOME_DIR" "$id_b")" ] \
     || fail "the next spawn must re-probe rather than inherit a transient failure"$'\n'"actual: $launch"
   probes=$(grep -c . "$FM_FAKE_CLAUDE_PROBE_LOG")
@@ -774,8 +774,8 @@ test_a_transient_probe_failure_is_not_cached() {
 # anything about the binary, so it must not be remembered either.
 test_a_probe_that_hits_the_bound_is_not_cached() {
   local rec id_a id_b out launch probes
-  id_a=rc-bound-g7
-  id_b=rc-bound-g8
+  id_a='rc-bound-g7'
+  id_b='rc-bound-g8'
   rec=$(make_spawn_case rc-bound claude - "$id_a" "$id_b")
   read_case_record "$rec"
   FM_FAKE_CLAUDE_PROBE_LOG="$CASE_DIR/probe.log"
@@ -784,12 +784,12 @@ test_a_probe_that_hits_the_bound_is_not_cached() {
   out=$(FM_FAKE_CLAUDE_MODE=hang FM_CLAUDE_PROBE_TIMEOUT=1 FM_TIMEOUT_MECHANISM_OVERRIDE=bash \
     run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_a" "$PROJ_DIR")
   expect_code 0 $? "a claude whose --help never returns must not fail the spawn"$'\n'"$out"
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id_a")" ] \
     || fail "a probe that hit its bound must launch without the flag"$'\n'"actual: $launch"
 
   run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_b" "$PROJ_DIR" >/dev/null
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_with_flag "$HOME_DIR" "$id_b")" ] \
     || fail "a hit bound must not leave a durable unsupported verdict behind"$'\n'"actual: $launch"
   probes=$(grep -c . "$FM_FAKE_CLAUDE_PROBE_LOG")
@@ -804,8 +804,8 @@ test_a_probe_that_hits_the_bound_is_not_cached() {
 # the changed behavior.
 test_a_durable_probe_verdict_is_cached() {
   local rec id_a id_b launch probes
-  id_a=rc-durable-g9
-  id_b=rc-durable-g10
+  id_a='rc-durable-g9'
+  id_b='rc-durable-g10'
   rec=$(make_spawn_case rc-durable claude - "$id_a" "$id_b")
   read_case_record "$rec"
   write_fake_claude "$FAKEBIN_DIR" no-flag
@@ -813,13 +813,13 @@ test_a_durable_probe_verdict_is_cached() {
   : > "$FM_FAKE_CLAUDE_PROBE_LOG"
 
   run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_a" "$PROJ_DIR" >/dev/null
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id_a")" ] \
     || fail "a claude whose help lacks the option must launch without the flag"$'\n'"actual: $launch"
 
   FM_FAKE_CLAUDE_MODE=supports \
     run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id_b" "$PROJ_DIR" >/dev/null
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   [ "$launch" = "$(claude_launch_without_flag "$HOME_DIR" "$id_b")" ] \
     || fail "the durable unsupported verdict must be reused for the same binary"$'\n'"actual: $launch"
   probes=$(grep -c . "$FM_FAKE_CLAUDE_PROBE_LOG")
@@ -848,7 +848,7 @@ test_default_never_touches_another_harness() {
     status=$?
     expect_code 0 "$status" "$harness spawn on the default should still succeed"$'\n'"$out"
 
-    launch=$(cat "$LAUNCH_LOG")
+    launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
     assert_not_contains "$launch" "--remote-control" \
       "the claude-only Remote Control flag leaked into the $harness launch"
     assert_not_contains "$launch" "__RCFLAG__" \
@@ -874,7 +874,7 @@ ROWS
 # to every claude launch by default.
 test_default_never_rewrites_a_raw_launch_command() {
   local rec id out status launch
-  id=rc-raw-e4
+  id='rc-raw-e4'
   rec=$(make_spawn_case rc-raw claude - "$id")
   read_case_record "$rec"
 
@@ -883,7 +883,7 @@ test_default_never_rewrites_a_raw_launch_command() {
   status=$?
   expect_code 0 "$status" "a raw launch command should still spawn on the default"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   assert_not_contains "$launch" "--remote-control" \
     "a raw launch command must be typed exactly as given, never rewritten"
   assert_contains "$launch" "sh -c 'echo raw-launch'" \
@@ -908,7 +908,7 @@ make_seeded_secondmate_home() {
 
 test_default_never_reaches_a_secondmate_launch() {
   local rec id out status launch sm
-  id=rc-secondmate-f1
+  id='rc-secondmate-f1'
   rec=$(make_spawn_case rc-secondmate claude - "$id")
   read_case_record "$rec"
   sm="$CASE_DIR/sm-home"
@@ -919,7 +919,7 @@ test_default_never_reaches_a_secondmate_launch() {
   status=$?
   expect_code 0 "$status" "claude secondmate spawn should succeed"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   assert_contains "$launch" "claude --dangerously-skip-permissions" \
     "the secondmate did not launch on claude, so its no-flag result would be vacuous"
   assert_not_contains "$launch" "--remote-control" \
@@ -944,7 +944,7 @@ test_a_default_on_launch_still_moves_the_backlog_item_in_flight() {
     echo "skip: tasks-axi is not installed, so the automatic backlog transition is inert"
     return 0
   }
-  id=rc-backlog-g1
+  id='rc-backlog-g1'
   rec=$(make_spawn_case rc-backlog claude - "$id")
   read_case_record "$rec"
   printf '%s\n' '# Backlog' '' '## In flight' '' '## Queued' '' '## Done' \
@@ -955,7 +955,7 @@ test_a_default_on_launch_still_moves_the_backlog_item_in_flight() {
   status=$?
   expect_code 0 "$status" "a default-on spawn against a real backlog should succeed"$'\n'"$out"
 
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   assert_contains "$launch" "--remote-control '$(expected_rc_name "$HOME_DIR" "$id")'" \
     "the flag must be on this launch, or the transition assertion below proves nothing about it"
   state=$(tasks-axi show "$id" --file "$HOME_DIR/data/backlog.md" 2>/dev/null |
@@ -967,14 +967,14 @@ test_a_default_on_launch_still_moves_the_backlog_item_in_flight() {
 
 test_a_default_on_worker_is_still_steerable_through_the_durable_inbox() {
   local rec id out status launch record body doorbell typed window
-  id=rc-steer-g2
+  id='rc-steer-g2'
   rec=$(make_spawn_case rc-steer claude - "$id")
   read_case_record "$rec"
 
   out=$(run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
   status=$?
   expect_code 0 "$status" "the spawn under steer should succeed"$'\n'"$out"
-  launch=$(cat "$LAUNCH_LOG")
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   assert_contains "$launch" "--remote-control '$(expected_rc_name "$HOME_DIR" "$id")'" \
     "the flag must be on this launch, or the steer assertions below prove nothing about it"
 
